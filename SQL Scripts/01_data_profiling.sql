@@ -5,7 +5,6 @@ SELECT COUNT(*) AS raw_orders_rowcount
 FROM raw_orders
 SELECT COUNT(*) AS raw_orders_rowcount
 FROM raw_tickets
-SELECT COUNT(*)
 SELECT COUNT(rc.customer_id) AS customer_count_zero_orders
 FROM dbo.raw_customers AS rc
 LEFT JOIN dbo.raw_orders as ro
@@ -80,3 +79,24 @@ WHERE items <= 0
 SELECT COUNT(*) AS count_email_with_no_@
 FROM dbo.raw_customers
 WHERE email NOT LIKE '%@%'
+
+-- Tickets: list every distinct category exactly as stored. How many tickets have a rating outside 1 to 5, a closed time earlier than the opened time, or an order_id that does not exist in raw_orders ? Which tickets look like duplicates?
+SELECT DISTINCT category AS distinct_category
+FROM dbo.raw_tickets
+SELECT COUNT(*) AS count_tickets_with_rating_outside_1_to_5
+FROM dbo.raw_tickets
+WHERE rating NOT BETWEEN 1 AND 5 
+SELECT COUNT(*) AS count_tickets_where_closedtime_is_earlier_than_openedtime
+FROM dbo.raw_tickets
+WHERE closed_at < opened_at
+SELECT rt.order_id , ro.order_id
+FROM dbo.raw_tickets as rt
+LEFT JOIN dbo.raw_orders as ro
+ON rt.order_id = ro.order_id
+WHERE rt.order_id IS NOT NULL AND ro.order_id IS NULL
+SELECT *
+SELECT ticket_id,
+       COUNT(*) AS count_tickets
+FROM dbo.raw_tickets
+GROUP BY ticket_id
+HAVING COUNT(*) > 1
