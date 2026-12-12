@@ -32,5 +32,65 @@ SET Age =
                                   WHEN  days_between_order_delivery <= 3 THEN 'On Time'
                                   WHEN days_between_order_delivery > 3 THEN 'Late'
                                   WHEN days_between_order_delivery IS NULL THEN 'Not Delivered'
-END
-                               
+                                   END
+
+-- customer_summary : create this table and fill it with one row per customer, including customers with no orders. Columns: customer ID, full name, city, delivered order count, net revenue, first order date, last order date and days since the last order. Add a tier using CASE: Gold at 15,000 or more in net revenue, Silver at 5,000 or more, Bronze above 0, and No orders otherwise.
+CREATE TABLE customer_summary(
+customer_id INT NOT NULL,
+full_name VARCHAR(30),
+city VARCHAR(20),
+delivered_order_count INT,
+net_revenue DECIMAL(10,2),
+first_order_date DATE,
+last_order_date DATE,
+days_since_last_order INT,
+tier VARCHAR(15)
+CONSTRAINT pk__customer_summary PRIMARY KEY(customer_id)
+)
+
+INSERT INTO customer_summary
+SELECT cc.customer_id ,
+       cc.full_name ,
+       cc.city,
+       SUM(CASE
+               WHEN oc.status = 'Delivered' THEN 1
+               ELSE 0
+           END) AS delivered_order_count,
+        SUM(CASE 
+                WHEN oc.status='Delivered' THEN net_amount
+                ELSE 0
+             END) AS net_revenue,
+        MIN(oc.order_date) AS first_order_date,
+        MAX(oc.order_date) AS last_order_date,
+        DATEDIFF(DAY,MAX(oc.order_date),'2026-12-01') AS days_since_last_order,
+        (CASE
+             WHEN SUM(CASE 
+                WHEN oc.status='Delivered' THEN net_amount
+                ELSE 0
+             END) >= 15000 THEN 'Gold'
+             WHEN SUM(CASE 
+                WHEN oc.status='Delivered' THEN net_amount
+                ELSE 0
+             END) >= 5000 THEN 'Silver'
+             WHEN SUM(CASE 
+                WHEN oc.status='Delivered' THEN net_amount
+                ELSE 0
+             END) > 0 THEN 'Bronze'
+             ELSE 'No orders'
+         END) AS tier
+FROM customers_clean AS cc
+LEFT JOIN orders_clean AS oc
+ON cc.customer_id = oc.customer_id
+GROUP BY cc.customer_id ,
+       cc.full_name ,
+       cc.city
+
+-- Reachability: build a list of customers who can be contacted by a valid email or a valid phone. Then find the customers who have neither. A valid email contains an @ .
+SELECT customer_id,
+       full_name
+FROM customers_clean
+WHERE email IS NOT NULL OR phone IS NOT NULL 
+SELECT customer_id,
+       full_name
+FROM customers_clean
+WHERE email IS NULL AND phone IS NULL
