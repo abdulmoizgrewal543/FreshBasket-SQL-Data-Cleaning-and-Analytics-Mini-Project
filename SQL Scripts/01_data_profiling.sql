@@ -94,7 +94,6 @@ FROM dbo.raw_tickets as rt
 LEFT JOIN dbo.raw_orders as ro
 ON rt.order_id = ro.order_id
 WHERE rt.order_id IS NOT NULL AND ro.order_id IS NULL
-SELECT *
 SELECT ticket_id,
        COUNT(*) AS count_tickets
 FROM dbo.raw_tickets
